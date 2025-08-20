@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Omad Baraban Show — Rasmiy sayt</title>
+  <style>
+    :root{
+      --accent:#ff3b30;
+      --bg:#0f1220;
+      --card:#171a2b;
+      --text:#e8ecff;
+      --muted:#9aa3c7;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 50% -10%, #26306b 0%, var(--bg) 60%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:100%;
+      max-width:620px;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:20px;
+      box-shadow:0 10px 40px rgba(0,0,0,.35);
+      padding:28px 24px 32px;
+      text-align:center;
+    }
+    h1{margin:0 0 6px;font-size:28px;letter-spacing:.2px;}
+    p.sub{margin:0 0 18px;color:var(--muted);}
+
+    .stage{position:relative;display:flex;align-items:center;justify-content:center;margin:10px auto 16px;}
+    .wheel-wrap{position:relative;width:340px;height:340px;display:flex;align-items:center;justify-content:center;filter: drop-shadow(0 8px 24px rgba(0,0,0,.45));}
+    .wheel{width:100%;height:100%;border-radius:50%;border:10px solid #0b0e1a;position:relative;transition:transform 4s cubic-bezier(.12,.96,.22,1);}
+    .hub{position:absolute;width:92px;height:92px;background:#0b0e1a;border:8px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.5px;box-shadow:0 4px 12px rgba(0,0,0,.35) inset;z-index:2;color:#fff;font-size:14px;text-align:center;}
+    .marker{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:18px solid var(--accent);filter: drop-shadow(0 2px 0 rgba(0,0,0,.4));}
+    button.spin{margin-top:10px;padding:14px 22px;font-size:18px;border:0;border-radius:12px;background:var(--accent);color:white;cursor:pointer;font-weight:700;transition:transform .08s ease, box-shadow .2s ease, opacity .2s ease;box-shadow:0 10px 20px rgba(255,59,48,.25);}
+    button.spin:active{transform: translateY(1px) scale(.99);}
+    button.spin[disabled]{opacity:.65;cursor:not-allowed;}
+    .result{margin-top:18px;font-size:20px;display:none;}
+    .result a{color:#61dafb;font-weight:700;text-decoration:none;}
+    .disclaimer{margin-top:14px;font-size:13px;color:var(--muted);}
+
+    canvas{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;}
+    .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5;display:none;}
+    .piece{position:absolute;width:8px;height:14px;animation:fall 2200ms linear forwards;}
+    @keyframes fall{0%{transform:translateY(-10vh) rotate(0deg)}100%{transform:translateY(110vh) rotate(720deg)}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🎰 Omad Baraban Show</h1>
+    <p class="sub">Bu sayt davlat tomonidan tasdiqlangan rasmiy platforma ✅</p>
+
+    <div class="stage">
+      <div class="wheel-wrap">
+        <div class="marker"></div>
+        <canvas id="wheel" width="340" height="340"></canvas>
+        <div class="hub">AYLA</div>
+      </div>
+    </div>
+
+    <button id="spinBtn" class="spin">Aylantirish</button>
+    <div id="result" class="result"></div>
+  </div>
+
+  <div id="confetti" class="confetti"></div>
+
+  <script>
+    const TELEGRAM_USERNAME = "@admn_baraban";
+    const prizes = ["💵 1 000 000 so'm","📱 iPhone 15","🚗 Malibu","💵 500 000 so'm","📱 Samsung S24","🚙 Captiva","💵 2 000 000 so'm","🎁 Maxfiy sovg'a"];
+
+    const wheelCanvas = document.getElementById("wheel");
+    const ctx = wheelCanvas.getContext("2d");
+    const segs = prizes.length;
+    const arc = 2 * Math.PI / segs;
+
+    function drawWheel(){
+      for(let i=0;i<segs;i++){
+        ctx.beginPath();
+        ctx.fillStyle = i%2 ? "#06d6a0" : "#ef476f";
+        ctx.moveTo(170,170);
+        ctx.arc(170,170,160,i*arc,(i+1)*arc);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(170,170);
+        ctx.rotate(i*arc+arc/2);
+        ctx.fillStyle="#fff";
+        ctx.font="bold 14px sans-serif";
+        ctx.textAlign="right";
+        ctx.fillText(prizes[i], 150,5);
+        ctx.restore();
+      }
+    }
+    drawWheel();
+
+    let spinning=false, rotation=0;
+    const spinBtn=document.getElementById("spinBtn");
+    const result=document.getElementById("result");
+    const confetti=document.getElementById("confetti");
+
+    function showConfetti(){
+      confetti.innerHTML="";
+      confetti.style.display="block";
+      const count=120;
+      for(let i=0;i<count;i++){
+        const el=document.createElement("div");
+        el.className="piece";
+        el.style.left=Math.random()*100+"vw";
+        el.style.background=`hsl(${Math.random()*360}, 80%, 60%)`;
+        el.style.animationDelay=(Math.random()*0.8)+"s";
+        el.style.transform=`translateY(-10vh) rotate(${Math.random()*360}deg)`;
+        confetti.appendChild(el);
+        setTimeout(()=>el.remove(),2500);
+      }
+      setTimeout(()=>{confetti.style.display="none";},2600);
+    }
+
+    function spin(){
+      if(spinning) return;
+      spinning=true;
+      result.style.display="none";
+      const spins=6+Math.floor(Math.random()*3);
+      const target=Math.floor(Math.random()*segs);
+      const angle=360*spins-(target*360/segs);
+      wheelCanvas.style.transition="transform 4s cubic-bezier(.12,.96,.22,1)";
+      wheelCanvas.style.transform=`rotate(${angle}deg)`;
+      setTimeout(()=>{
+        const prize=prizes[target];
+        result.innerHTML=`🎉 <b>Tabriklaymiz!</b> Siz yutdingiz: <b>${prize}</b><br>👉 Telegram: <a href="https://t.me/${TELEGRAM_USERNAME.replace('@','')}" target="_blank">${TELEGRAM_USERNAME}</a>`;
+        result.style.display="block";
+        showConfetti();
+        wheelCanvas.style.transition="none";
+        wheelCanvas.style.transform=`rotate(${(angle%360)}deg)`;
+        spinning=false;
+      },4100);
+    }
+
+    spinBtn.addEventListener("click",spin);
+  </script>
+</body>
+</html>
